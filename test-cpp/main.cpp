@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ImageWatchPro 测试代码
  *
  * 本程序用于测试 ImageWatchPro 插件的功能，包含各种 cv::Mat 类型的创建和操作。
@@ -710,19 +710,5 @@ int main(int argc, char** argv) {
     
     // 最终断点 - 所有变量都在作用域内
     // 在此处设置断点可以查看所有创建的图像
-
-    cv::Mat grayImage(
-        128,
-        128,
-        CV_8UC1,
-        cv::Scalar(120)
-    );
-
-    cv::Mat colorImage(
-        128,
-        128,
-        CV_8UC3,
-        cv::Scalar(0, 255, 0) // BGR格式，这里是纯绿色
-    );
     return 0;
 }
