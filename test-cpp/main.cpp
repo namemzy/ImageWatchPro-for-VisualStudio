@@ -1,12 +1,12 @@
-﻿/**
+/**
  * ImageWatchPro 测试代码
  *
  * 本程序用于测试 ImageWatchPro 插件的功能，包含各种 cv::Mat 类型的创建和操作。
  * 使用方法：
  *   1. 确保已安装 OpenCV
  *   2. 使用 CMake 构建项目
- *   3. 在 Visual Studio 中启动调试
- *   4. 在断点处打开 Debug > Windows > ImageWatchPro 查看图像
+ *   3. 在 Visual Studio 或 VS Code 中启动调试（F5）
+ *   4. 在断点处查看 ImageWatchPro 面板中的图像
  */
 
 #ifdef _WIN32
@@ -15,9 +15,15 @@
 #endif
 
 #include <opencv2/opencv.hpp>
+#if CV_VERSION_MAJOR >= 5
+#include <opencv2/geometry.hpp>
+#endif
+#include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <cstdio>
 #include <iostream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -177,6 +183,77 @@ cv::Mat create32FImage() {
     return img32f;  // 在此处设置断点，查看浮点图像
 }
 
+cv::Mat testGaussianBlur(const cv::Mat& src) {
+    cv::Mat blurred;
+    cv::GaussianBlur(src, blurred, cv::Size(15, 15), 3.0);
+    return blurred;  // 在此处设置断点，查看模糊后的图像
+}
+
+/**
+ * 测试 7: 图像操作 - 边缘检测
+ */
+cv::Mat testCannyEdge(const cv::Mat& src) {
+    cv::Mat gray = toGray(src);
+    cv::Mat edges;
+
+    // Canny 边缘检测
+    cv::Canny(gray, edges, 50, 150);
+
+    return edges;  // 在此处设置断点，查看边缘检测结果
+}
+
+/**
+ * 测试 8: 创建 OpenCV Logo 风格图像
+ */
+cv::Mat createOpenCVLogo() {
+    cv::Mat logo(300, 300, CV_8UC3, cv::Scalar(255, 255, 255));
+
+    // 画三个彩色圆，模拟 OpenCV logo
+    cv::circle(logo, cv::Point(100, 100), 60, cv::Scalar(0, 0, 255), -1);    // 红色
+    cv::circle(logo, cv::Point(200, 100), 60, cv::Scalar(0, 255, 0), -1);    // 绿色
+    cv::circle(logo, cv::Point(150, 180), 60, cv::Scalar(255, 0, 0), -1);    // 蓝色
+
+    // 添加文字
+    cv::putText(logo, "ImageWatchPro", cv::Point(50, 280),
+                cv::FONT_HERSHEY_SIMPLEX, 0.8, cv::Scalar(0, 0, 0), 2);
+
+    return logo;  // 在此处设置断点，查看 Logo 图像
+}
+
+/**
+ * 测试 9: 多通道图像分离
+ */
+void testSplitChannels(const cv::Mat& src) {
+    if (src.channels() < 3) {
+        return;
+    }
+
+    std::vector<cv::Mat> channels;
+    cv::split(src, channels);
+
+    // channels[0] = B, channels[1] = G, channels[2] = R
+    // 在此处设置断点，分别查看各个通道
+
+    cv::Mat merged;
+    cv::merge(channels, merged);
+
+    // 在此处设置断点，查看合并后的图像
+}
+
+/**
+ * 测试 10: 图像裁剪 (ROI)
+ */
+cv::Mat testROICrop(const cv::Mat& src) {
+    // 裁剪中心区域
+    int x = src.cols / 4;
+    int y = src.rows / 4;
+    int w = src.cols / 2;
+    int h = src.rows / 2;
+
+    cv::Mat roi = src(cv::Rect(x, y, w, h));
+    return roi;  // 在此处设置断点，查看裁剪后的图像
+}
+
 /**
  * 测试 11: 亚像素轮廓 - vector<Point> (整数坐标)
  */
@@ -258,12 +335,43 @@ std::vector<std::vector<cv::Point>> createMultiContourInt() {
     return contours;  // 在此处设置断点，查看整数多轮廓
 }
 
+// Integer multi-contour that must use the optimized snapshot path (>5000 points).
+std::vector<std::vector<cv::Point>> createLargeMultiContourInt() {
+    std::vector<std::vector<cv::Point>> contours;
+    const int numContours = 120;
+    const int pointsPerContour = 64;
+    const int gridCols = 12;
+    const int gridRows = numContours / gridCols;
+    const double cellW = 3840.0 / gridCols;
+    const double cellH = 2160.0 / gridRows;
+    contours.reserve(numContours);
+
+    for (int i = 0; i < numContours; ++i) {
+        std::vector<cv::Point> contour;
+        contour.reserve(pointsPerContour);
+        const int col = i % gridCols;
+        const int row = i / gridCols;
+        const double cx = (col + 0.5) * cellW;
+        const double cy = (row + 0.5) * cellH;
+        const double radius = std::min(cellW, cellH) * 0.35;
+        for (int j = 0; j < pointsPerContour; ++j) {
+            const double angle = j * 2.0 * CV_PI / pointsPerContour;
+            contour.emplace_back(
+                cvRound(cx + radius * std::cos(angle)),
+                cvRound(cy + radius * std::sin(angle)));
+        }
+        contours.push_back(std::move(contour));
+    }
+
+    return contours;
+}
+
 /**
  * 测试 15: 多轮廓 - vector<vector<Point2f>> (单精度浮点，120个子轮廓)
  */
 std::vector<std::vector<cv::Point2f>> createMultiContourFloat() {
     std::vector<std::vector<cv::Point2f>> contours;
-    const int numContours = 120;
+    const int numContours = 12000;
     const float imgW = 3840.0f, imgH = 2160.0f;
 
     for (int i = 0; i < numContours; i++) {
@@ -332,7 +440,42 @@ std::vector<std::vector<cv::Point2d>> createMultiContourDouble() {
     return contours;  // 在此处设置断点，查看双精度多轮廓
 }
 
-int main() {
+std::vector<cv::Point2f> createLargeContour(std::size_t pointCount) {
+    std::vector<cv::Point2f> contour;
+    contour.reserve(pointCount);
+    const float cx = 1920.0f;
+    const float cy = 1080.0f;
+    for (std::size_t i = 0; i < pointCount; ++i) {
+        const double angle = static_cast<double>(i) * 2.0 * CV_PI /
+            static_cast<double>(std::max<std::size_t>(pointCount, 1));
+        const float radius = 700.0f + 120.0f *
+            static_cast<float>(std::sin(angle * 17.0));
+        contour.emplace_back(cx + radius * static_cast<float>(std::cos(angle)),
+            cy + radius * static_cast<float>(std::sin(angle)));
+    }
+    return contour;
+}
+
+// Keep the workload per step tiny, so debugger image reads dominate the comparison.
+int runImageRefreshStress(int width, int height) {
+    cv::Mat hugeImage(height, width, CV_8UC1, cv::Scalar(0));
+    cv::Mat smallImage(64, 64, CV_8UC1, cv::Scalar(0));
+    std::vector<cv::Point2f> openContour{{0, 0}, {20, 0}, {20, 20}};
+    cv::Rect rectangle(0, 0, 20, 20);
+    for (int step = 0; step < 10; ++step) {
+        hugeImage.at<uchar>(0, 0) = static_cast<uchar>(step);
+        smallImage.at<uchar>(0, 0) = static_cast<uchar>(step);
+        // Break here, watch only smallImage, then step repeatedly.
+        std::cout << "image refresh step " << step << ": "
+                  << hugeImage.cols << "x" << hugeImage.rows << ", "
+                  << static_cast<int>(hugeImage.at<uchar>(0, 0)) << ", "
+                  << smallImage.cols << ", " << openContour.size() << ", "
+                  << rectangle.width << std::endl;
+    }
+    return 0;
+}
+
+int main(int argc, char** argv) {
 #ifdef _WIN32
     SetConsoleOutputCP(65001);  // 设置控制台输出为 UTF-8 编码
 #endif
@@ -341,6 +484,45 @@ int main() {
     std::cout << "请在各个函数的 return 语句处设置断点" << std::endl;
     std::cout << "然后在 ImageWatchPro 面板中查看 cv::Mat 变量" << std::endl;
     std::cout << "====================================" << std::endl;
+
+    if (argc >= 2 && std::string(argv[1]) == "--image-stress") {
+        const auto parseDimension = [](const char* text) {
+            char* end = nullptr;
+            const long value = std::strtol(text, &end, 10);
+            return end != text && *end == '\0' && value >= 1 && value <= 65536
+                ? static_cast<int>(value) : 0;
+        };
+        const int width = argc >= 3 ? parseDimension(argv[2]) : 0;
+        const int height = argc == 4 ? parseDimension(argv[3]) : width;
+        if ((argc != 3 && argc != 4) || width == 0 || height == 0) {
+            std::cerr << "Usage: --image-stress <width: 1..65536> [height: 1..65536]" << std::endl;
+            return 2;
+        }
+        try {
+            return runImageRefreshStress(width, height);
+        } catch (const std::exception& error) {
+            std::cerr << "Image stress setup failed: " << error.what() << std::endl;
+            return 1;
+        }
+    }
+
+    std::vector<cv::Point2f> contourStress;
+    if (argc > 1) {
+        if (argc != 3 || std::string(argv[1]) != "--contour-stress") {
+            std::cerr << "Usage: --contour-stress <points: 1..10000000>" << std::endl;
+            return 2;
+        }
+        char* end = nullptr;
+        const long pointCount = std::strtol(argv[2], &end, 10);
+        if (end == argv[2] || *end != '\0' || pointCount < 1 || pointCount > 10000000) {
+            std::cerr << "Usage: --contour-stress <points: 1..10000000>" << std::endl;
+            return 2;
+        }
+        contourStress = createLargeContour(static_cast<std::size_t>(pointCount));
+        // Break here to inspect a single large contour.
+        std::cout << "[OK] contour stress points: " << contourStress.size() << std::endl;
+        return 0;
+    }
 
     // 测试 1: 灰度图像
     cv::Mat gray = createGrayscaleImage();
@@ -361,6 +543,26 @@ int main() {
     // 测试 5: 浮点图像
     cv::Mat img32f = create32FImage();
     std::cout << "[OK] 创建浮点图像: " << img32f.cols << "x" << img32f.rows << std::endl;
+
+    // 测试 6: 高斯模糊
+    cv::Mat blurred = testGaussianBlur(color);
+    std::cout << "[OK] 高斯模糊完成" << std::endl;
+
+    // 测试 7: 边缘检测
+    cv::Mat edges = testCannyEdge(color);
+    std::cout << "[OK] 边缘检测完成" << std::endl;
+
+    // 测试 8: OpenCV Logo
+    cv::Mat logo = createOpenCVLogo();
+    std::cout << "[OK] 创建 Logo 图像" << std::endl;
+
+    // 测试 9: 通道分离
+    testSplitChannels(color);
+    std::cout << "[OK] 通道分离测试完成" << std::endl;
+
+    // 测试 10: ROI 裁剪
+    cv::Mat colorRoi = testROICrop(color);
+    std::cout << "[OK] ROI 裁剪完成" << std::endl;
 
     // 图片测试: smarties.png 转灰度
     cv::Mat smarties, smartiesGray;
@@ -389,7 +591,7 @@ int main() {
     // 图片测试: circles.png 查找所有圆形轮廓
     cv::Mat circles = cv::imread(findImagePath("circles.png"), 0);
     cv::Mat circlesMask;
-    cv::threshold(circles, circlesMask, 80, 500, cv::THRESH_BINARY_INV);
+    cv::threshold(circles, circlesMask, 80, 255, cv::THRESH_BINARY_INV);
     std::vector<std::vector<cv::Point>> circleContours = findCircleContours(circles);
     std::cout << "[OK] circles.png circle contours: " << circleContours.size() << std::endl;
 
@@ -407,6 +609,11 @@ int main() {
 
     // 测试 14: 整数多轮廓
     std::vector<std::vector<cv::Point>> multiContourInt = createMultiContourInt();
+    std::vector<std::vector<cv::Point>> multiContourIntLarge =
+        createLargeMultiContourInt();
+    std::cout << "[OK] large int multi-contour: "
+              << multiContourIntLarge.size() << " contours, "
+              << multiContourIntLarge.size() * 64 << " points" << std::endl;
     std::cout << "[OK] 整数多轮廓: " << multiContourInt.size() << " 个子轮廓" << std::endl;
 
     // 测试 15: 单精度多轮廓
@@ -470,14 +677,16 @@ int main() {
     std::cout << "[OK] std::array<int>: " << arrayInt.size() << " elements" << std::endl;
     std::cout << "[OK] std::array<float>: " << arrayFloat.size() << " elements" << std::endl;
     std::cout << "[OK] std::array<double>: " << arrayDouble.size() << " elements" << std::endl;
-    std::cout << "[OK] int raw array: " << _countof(rawArrayInt) << " elements" << std::endl;
-    std::cout << "[OK] float raw array: " << _countof(rawArrayFloat) << " elements" << std::endl;
-    std::cout << "[OK] double raw array: " << _countof(rawArrayDouble) << " elements" << std::endl;
+    std::cout << "[OK] int raw array: " << std::size(rawArrayInt) << " elements" << std::endl;
+    std::cout << "[OK] float raw array: " << std::size(rawArrayFloat) << " elements" << std::endl;
+    std::cout << "[OK] double raw array: " << std::size(rawArrayDouble) << " elements" << std::endl;
     std::cout << "[OK] cv::Mat 1D: " << mat1D.cols << " elements" << std::endl;
     std::cout << "[OK] cv::Mat 1D Col: " << mat1DCol.rows << " elements" << std::endl;
 
 
     // cv::Mat 灰度转换
+    cv::Mat img_cloned = color.clone();
+    std::cout << "[OK] cv::Mat cloned: " << img_cloned.cols << "x" << img_cloned.rows << std::endl;
     cv::Mat img_gray;
     cv::cvtColor(color, img_gray, cv::COLOR_BGR2GRAY);
 
@@ -501,6 +710,19 @@ int main() {
     
     // 最终断点 - 所有变量都在作用域内
     // 在此处设置断点可以查看所有创建的图像
+
+    cv::Mat grayImage(
+        128,
+        128,
+        CV_8UC1,
+        cv::Scalar(120)
+    );
+
+    cv::Mat colorImage(
+        128,
+        128,
+        CV_8UC3,
+        cv::Scalar(0, 255, 0) // BGR格式，这里是纯绿色
+    );
     return 0;
 }
-

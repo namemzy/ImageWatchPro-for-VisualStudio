@@ -1,0 +1,46 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "cv4.6",
+      "displayName": "VS2022 x64 - OpenCV 4.6",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build-cv4.6"
+    },
+    {
+      "name": "cv5.0",
+      "displayName": "VS2022 x64 - OpenCV 5.0",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build-cv5.0"
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "cv4.6-debug",
+      "configurePreset": "cv4.6",
+      "configuration": "Debug"
+    },
+    {
+      "name": "cv4.6-release",
+      "configurePreset": "cv4.6",
+      "configuration": "Release"
+    },
+    {
+      "name": "cv5.0-debug",
+      "configurePreset": "cv5.0",
+      "configuration": "Debug"
+    },
+    {
+      "name": "cv5.0-release",
+      "configurePreset": "cv5.0",
+      "configuration": "Release"
+    }
+  ]
+}

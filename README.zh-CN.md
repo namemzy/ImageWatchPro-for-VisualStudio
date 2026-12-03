@@ -131,11 +131,11 @@ Plot 面板用于查看一维数值序列，支持 `std::vector<int/float/double
 
 ```powershell
 cd test-cpp
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DOpenCV_DIR=C:/opencv/build/x64/vc16/lib"
 cmake --build build --config Debug
 ```
 
-在 `main.cpp` 中带有“设置断点”提示的位置打断点，然后在 ImageWatchPro 窗口中查看变量。
+在 `createGrayscaleImage()` 的 `return gray;` 打断点并按 F5，然后打开 ImageWatchPro。OpenCV 路径配置和更多用例见[测试示例说明](test-cpp/README.md)。
 
 ## 适合哪些人
 
