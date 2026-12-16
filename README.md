@@ -134,11 +134,11 @@ The top toolbar lets you clear image, mask, contour, or everything independently
 
 ```powershell
 cd test-cpp
-cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 "-DOpenCV_DIR=C:/opencv/build/x64/vc16/lib"
 cmake --build build --config Debug
 ```
 
-Set breakpoints near the marked return statements in `main.cpp`, then inspect the variables in ImageWatchPro.
+Set a breakpoint at `return gray;` in `createGrayscaleImage()`, press F5, then open ImageWatchPro. See the [demo guide](test-cpp/README.md) for OpenCV setup and more samples.
 
 ## Who It Helps
 
